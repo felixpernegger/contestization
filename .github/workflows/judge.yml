@@ -1,0 +1,67 @@
+name: Judge
+
+# Unprivileged: no secrets and a read-only token, so it may build untrusted code. The verdict is
+# uploaded as an artifact and acted on by verdict.yml.
+on:
+  pull_request:
+    branches: [main]
+    paths: ["records/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+      - name: Install the comparator sandbox
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq bubblewrap
+          # Ubuntu 24.04 blocks the unprivileged user namespaces bubblewrap needs.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Find the submission
+        id: find
+        run: |
+          git diff --name-only --diff-filter=A "${{ github.event.pull_request.base.sha }}" HEAD \
+            | grep -E '^records/[0-9]+[a-z]-(lower|upper)/R[0-9]{3}\.toml$' > records.txt || true
+          echo "count=$(wc -l < records.txt)" >> "$GITHUB_OUTPUT"
+          echo "record=$(head -n1 records.txt)" >> "$GITHUB_OUTPUT"
+      - name: Judge
+        id: judge
+        if: steps.find.outputs.count == '1'
+        run: |
+          set +e
+          # Leave 20 minutes of the job for setup and the upload below.
+          python3 scripts/judge.py "${{ steps.find.outputs.record }}" \
+            --timeout $((310 * 60)) --verdict verdict.json
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+      - name: No single record
+        if: steps.find.outputs.count != '1'
+        run: |
+          echo '{"verdict": "rejected", "reason": "a submission adds exactly one records/<ladder>/R<NNN>.toml"}' > verdict.json
+      - name: Record the pull request
+        if: always()
+        run: |
+          test -f verdict.json || echo '{"verdict": "error", "reason": "the judge did not finish"}' > verdict.json
+          echo "${{ github.event.pull_request.number }}" > pr-number.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verdict
+          path: |
+            verdict.json
+            pr-number.txt
+      - name: Fail on rejection
+        if: steps.judge.outputs.exit == '1' || steps.find.outputs.count != '1'
+        run: exit 1

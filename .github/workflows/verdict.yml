@@ -1,0 +1,46 @@
+name: Verdict
+
+# Privileged follow-up to the Judge workflow. It reads the uploaded verdict as data, never runs
+# anything from the pull request, and checks that the pull request's head is the commit judged.
+on:
+  workflow_run:
+    workflows: [Judge]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+
+jobs:
+  act:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ github.event.workflow_run.id }}" --repo "${{ github.repository }}" --name verdict --dir verdict
+      - name: Act on it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          pr=$(tr -cd '0-9' < verdict/pr-number.txt)
+          test -n "$pr"
+          # The artifact comes from untrusted code: only trust the PR number if it matches.
+          test "$(gh api "repos/${REPOSITORY}/pulls/${pr}" --jq .head.sha)" = "$HEAD_SHA"
+          verdict=$(jq -r '.verdict' verdict/verdict.json)
+          reason=$(jq -r '.reason // ""' verdict/verdict.json | head -c 500 | tr -d '`')
+          case "$verdict" in
+            accepted)
+              gh pr comment "$pr" --repo "$REPOSITORY" --body "Accepted by \`lake comparator\`. Merging."
+              gh pr merge "$pr" --repo "$REPOSITORY" --auto --squash ;;
+            rejected)
+              gh pr close "$pr" --repo "$REPOSITORY" --comment "$(printf 'Rejected:\n\n```\n%s\n```\n\nSee the Judge run for the log.' "$reason")" ;;
+            *)
+              gh pr edit "$pr" --repo "$REPOSITORY" --add-label needs-manual-judge
+              gh pr comment "$pr" --repo "$REPOSITORY" --body "$(printf 'The automatic judge could not finish:\n\n```\n%s\n```\n\nA maintainer will run `scripts/judge.py` by hand.' "$reason")" ;;
+          esac

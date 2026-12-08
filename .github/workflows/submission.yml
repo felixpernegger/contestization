@@ -1,0 +1,82 @@
+name: Submission format
+
+# Privileged: runs with write access on pull requests from forks. It never checks out or runs
+# the pull request's code; it only reads the list of changed files and ladders.toml from the base branch.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the shape of a record submission
+        id: shape
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d)
+          gh api --paginate "repos/${BASE_REPO}/pulls/${PR_NUMBER}/files?per_page=100" \
+            --jq '.[] | [.filename, .status] | @tsv' | LC_ALL=C sort > "$dir/actual"
+
+          # Pull requests that touch no records are ordinary maintenance: review them by hand.
+          if ! grep -qE '^records/' "$dir/actual"; then
+            echo "submission=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "submission=true" >> "$GITHUB_OUTPUT"
+
+          # Exactly one file: a new records/<ladder>/R<NNN>.toml.
+          test "$(wc -l < "$dir/actual")" = 1
+          rec=$(grep -E '^records/[0-9]+[a-z]-(lower|upper)/R[0-9]{3}\.toml	added$' "$dir/actual" | cut -f1)
+          test -n "$rec"
+          ladder=$(echo "$rec" | cut -d/ -f2)
+          num=$(echo "$rec" | sed -E 's|.*/R0*([0-9]+)\.toml|\1|')
+
+          # The ladder must exist on the base branch.
+          gh api "repos/${BASE_REPO}/contents/ladders.toml?ref=${BASE_SHA}" \
+            -H "Accept: application/vnd.github.raw+json" > "$dir/ladders.toml"
+          grep -qxF "[ladders.\"${ladder}\"]" "$dir/ladders.toml" || { echo "unknown ladder $ladder"; exit 1; }
+
+          # The new record must be the next one on its ladder.
+          gh api "repos/${BASE_REPO}/contents/records/${ladder}?ref=${BASE_SHA}" \
+            --jq '.[].name' 2>/dev/null > "$dir/existing" || true
+          last=$(sed -nE 's/^R0*([0-9]+)\.toml$/\1/p' "$dir/existing" | sort -n | tail -n1)
+          test "$num" = "$(( ${last:-0} + 1 ))"
+
+      - name: Report failure and close
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh api --method POST "repos/${REPOSITORY}/statuses/${HEAD_SHA}" \
+            -f state=failure -f context=submission-format \
+            -f description="Not a valid record submission"
+          gh pr close "$PR_NUMBER" --repo "$REPOSITORY" --comment \
+            "Closing automatically: a record submission adds exactly one file, \`records/<ladder>/R<NNN>.toml\`, for the next record number of an existing ladder. See CONTRIBUTING.md."
+
+      - name: Report success
+        if: success() && steps.shape.outputs.submission == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh api --method POST "repos/${REPOSITORY}/statuses/${HEAD_SHA}" \
+            -f state=success -f context=submission-format \
+            -f description="Record submission format passed"

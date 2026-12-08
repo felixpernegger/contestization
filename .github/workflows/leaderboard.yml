@@ -1,0 +1,24 @@
+name: Leaderboard
+
+on:
+  push:
+    branches: [main]
+    paths: ["records/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/leaderboard.py
+      - name: Commit RECORDS.md
+        run: |
+          git diff --quiet RECORDS.md && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update RECORDS.md" RECORDS.md
+          git push

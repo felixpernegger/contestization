@@ -1,0 +1,61 @@
+# The contest's ladders. A ladder is one side of one constant: a lower ladder collects proofs of
+# `C ≥ q`, an upper ladder proofs of `C ≤ q`, for exact rationals `q`. The statement a record
+# proves is `<predicate> q`, where `<predicate>` is defined in `file`; `file` is pasted verbatim
+# into the generated `Challenge.lean`, so it may import only Mathlib.
+#
+# `known` is the best bound in the literature when the ladder opened (Tao's table, 2026-12-08).
+# It is context for readers, not a threshold: records only have to beat the previous record.
+
+[ladders."9a-lower"]
+constant = "9a"
+title = "Shannon capacity of the 7-cycle"
+direction = "lower"
+file = "Contestization/Targets/ShannonC7.lean"
+predicate = "Contestization.ShannonC7.Lower"
+tao = "https://teorth.github.io/optimizationproblems/constants/9a.html"
+known = "3.2588 ≤ Θ(C₇) ≤ 3.3177 (Lovász θ)"
+
+[ladders."89a-upper"]
+constant = "89a"
+title = "Ramsey multiplicity constant of K₄"
+direction = "upper"
+file = "Contestization/Targets/RamseyK4.lean"
+predicate = "Contestization.RamseyK4.Upper"
+tao = "https://teorth.github.io/optimizationproblems/constants/89a.html"
+known = "0.0296 ≤ C ≤ 0.030139"
+
+[ladders."49a-lower"]
+constant = "49a"
+title = "Erdős–Szemerédi 3-sunflower-free capacity"
+direction = "lower"
+file = "Contestization/Targets/Sunflower.lean"
+predicate = "Contestization.Sunflower.Lower"
+tao = "https://teorth.github.io/optimizationproblems/constants/49a.html"
+known = "1.56786 ≤ μ₃ ≤ 3/2^(2/3) ≈ 1.8899"
+
+[ladders."1b-lower"]
+constant = "1b"
+title = "Erdős minimum overlap constant"
+direction = "lower"
+file = "Contestization/Targets/MinOverlap.lean"
+predicate = "Contestization.MinOverlap.Lower"
+tao = "https://teorth.github.io/optimizationproblems/constants/1b.html"
+known = "0.380636 ≤ C ≤ 0.380856"
+
+[ladders."1b-upper"]
+constant = "1b"
+title = "Erdős minimum overlap constant"
+direction = "upper"
+file = "Contestization/Targets/MinOverlap.lean"
+predicate = "Contestization.MinOverlap.Upper"
+tao = "https://teorth.github.io/optimizationproblems/constants/1b.html"
+known = "0.380636 ≤ C ≤ 0.380856"
+
+[ladders."4b-lower"]
+constant = "4b"
+title = "Furstenberg–Sárközy exponent"
+direction = "lower"
+file = "Contestization/Targets/Sarkozy.lean"
+predicate = "Contestization.Sarkozy.Lower"
+tao = "https://teorth.github.io/optimizationproblems/constants/4b.html"
+known = "0.75807 ≤ C ≤ 1 − c (c > 0 tiny)"
