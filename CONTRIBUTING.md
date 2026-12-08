@@ -13,8 +13,8 @@ python3 scripts/challenge.py init ../my-c7-proof 9a-lower 3258840745/1000000000 
 ```
 
 The bound is exact: an integer, a fraction `p/q` or a decimal such as `3.258840745`. It must
-strictly beat the ladder's previous record. The command creates a Lake project pinned to the
-contest's Lean and Mathlib:
+strictly beat the ladder's previous record. The command creates a Lake project pinned to Lean and
+Mathlib v4.36.0, the contest's own version:
 
 * `Challenge.lean`: the target's definitions followed by the theorem you must prove,
   `Submission.bound`, with `sorry`. Do not edit it.
@@ -25,6 +25,12 @@ In `Solution.lean` you may add lemmas, and further modules of your own for it to
 the copied definitions and the theorem statement exactly as they are. The judge compares them
 with its own copy. The lemmas in `Contestization/Sanity/` are a starting point: paste what you
 need. Do not add dependencies beyond Mathlib.
+
+You may switch to another version: any Lean release from v4.35.0-rc1 on works, with
+`lean-toolchain` set to that release and Mathlib pinned at the release tag built for it (for
+example `v4.35.0-rc2`). Run `lake update` so that `lake-manifest.json` pins Mathlib's own
+dependencies exactly as that Mathlib release does; the judge rejects anything else. It also
+checks that the challenge compiles on your version.
 
 Your proof may use any classical reasoning. It may not use `sorry`, `native_decide` or axioms
 beyond `propext`, `Quot.sound` and `Classical.choice`. The bound is usually irrational, as in
@@ -88,5 +94,6 @@ ask for and follow their [submission guide](https://palomar-registry.org/how-to-
   lemmas, and an entry in `ladders.toml`.
 * Never edit a target file once its ladder has records: the records were judged against it. Fix a
   wrong definition by opening a new ladder.
-* Bumping Lean or Mathlib: do it between records and run both tests. Old proofs need not keep
-  compiling; each was judged on the version current when it was submitted.
+* Bumping the contest's own Lean or Mathlib (the build, the scaffold and the seeded packages the
+  judge reuses): run both tests afterwards. Submissions choose their own version from v4.35.0-rc1
+  on, so a bump never invalidates a record.
