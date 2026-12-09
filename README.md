@@ -64,11 +64,8 @@ bounds, for example `Θ(C₇) ≤ 7` and `Lower 3`. These rule out a junk value 
 4. **Credit.** If a record formalizes someone else's construction or argument, say so in its
    description.
 
-**Versions.** A proof may use any Lean release from v4.35.0-rc1 on (the first with
-`lake comparator`), with Mathlib pinned at the release tag built for it. Its only other
-dependencies are Mathlib's own, pinned exactly as that Mathlib release pins them. The judge
-checks that the challenge compiles on the chosen version. The contest's own build, and the
-scaffold `scripts/challenge.py init` creates, use v4.36.0.
+The contest uses Lean and Mathlib v4.36.0, and every proof must use exactly that version.
+Versions are bumped only between records.
 
 ## How submissions are checked
 

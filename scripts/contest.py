@@ -78,11 +78,6 @@ def comparator_config(solution_module: str, challenge_module: str = "Challenge")
     }, indent=2) + "\n"
 
 
-def mathlib_rev(root: Path = ROOT) -> str:
-    pkgs = json.loads((root / "lake-manifest.json").read_text())["packages"]
-    return next(p["rev"] for p in pkgs if p["name"] == "mathlib")
-
-
 def ladder_records(root: Path, key: str) -> list[tuple[int, dict, Fraction]]:
     out = []
     for path in sorted((root / "records" / key).glob("R[0-9][0-9][0-9].toml")):
