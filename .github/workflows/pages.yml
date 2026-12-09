@@ -1,0 +1,47 @@
+name: Website
+
+# Builds the site with scripts/website.py and deploys it to GitHub Pages. Merges made by Verdict
+# use the workflow token, which starts no push workflows: hence the workflow_run trigger.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "records/**"
+      - "ladders.toml"
+      - "lean-toolchain"
+      - "Contestization/Targets/**"
+      - "site/**"
+      - "scripts/website.py"
+      - "scripts/leaderboard.py"
+      - "scripts/contest.py"
+  workflow_run:
+    workflows: [Verdict]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 scripts/website.py --out _site
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5

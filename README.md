@@ -99,7 +99,8 @@ ladders.toml              the ladders
 Contestization/Targets/   the target definitions, pasted into every challenge
 Contestization/Sanity/    trivial bounds, proving the definitions are not degenerate
 records/                  accepted records, one .toml each
-scripts/                  judge.py, challenge.py, leaderboard.py, contest.py (shared)
+scripts/                  judge.py, challenge.py, leaderboard.py, website.py, contest.py (shared)
+site/                     the website's stylesheet and icon; website.py writes the page
 test/                     challenges.sh (every challenge compiles), e2e.sh (the judge)
 ```
 

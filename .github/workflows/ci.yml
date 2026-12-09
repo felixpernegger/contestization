@@ -27,3 +27,5 @@ jobs:
       - name: The leaderboard renders
         # RECORDS.md itself is regenerated on main by the Leaderboard workflow after each merge.
         run: python3 scripts/leaderboard.py
+      - name: The website builds
+        run: python3 scripts/website.py
