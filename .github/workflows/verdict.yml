@@ -34,10 +34,21 @@ jobs:
           test "$(gh api "repos/${REPOSITORY}/pulls/${pr}" --jq .head.sha)" = "$HEAD_SHA"
           verdict=$(jq -r '.verdict' verdict/verdict.json)
           reason=$(jq -r '.reason // ""' verdict/verdict.json | head -c 500 | tr -d '`')
+          # The Judge ran the pull request's own scripts, so its verdict only counts if the pull
+          # request changes nothing but one new record file: then the scripts were the base's.
+          files=$(gh api --paginate "repos/${REPOSITORY}/pulls/${pr}/files?per_page=100" \
+            --jq '.[] | [.filename, .status] | @tsv')
+          if [ "$verdict" = accepted ] && ! { [ "$(printf '%s\n' "$files" | wc -l)" = 1 ] &&
+              printf '%s\n' "$files" | grep -qE '^records/[0-9]+[a-z]-(lower|upper)/R[0-9]{3}\.toml	added$'; }; then
+            verdict=untrusted
+            reason="the pull request changes more than one new record file"
+          fi
           case "$verdict" in
             accepted)
               gh pr comment "$pr" --repo "$REPOSITORY" --body "Accepted by \`lake comparator\`. Merging."
-              gh pr merge "$pr" --repo "$REPOSITORY" --auto --squash ;;
+              # Merge now if the required checks are done, else when they pass.
+              gh pr merge "$pr" --repo "$REPOSITORY" --squash --match-head-commit "$HEAD_SHA" ||
+                gh pr merge "$pr" --repo "$REPOSITORY" --squash --match-head-commit "$HEAD_SHA" --auto ;;
             rejected)
               gh pr close "$pr" --repo "$REPOSITORY" --comment "$(printf 'Rejected:\n\n```\n%s\n```\n\nSee the Judge run for the log.' "$reason")" ;;
             *)
