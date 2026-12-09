@@ -80,11 +80,11 @@ ask for and follow their [submission guide](https://palomar-registry.org/how-to-
 
 # For maintainers
 
-* Protect `main`: require pull requests and the `CI` workflow's `build` check, and allow
-  auto-merge. Do not require `submission-format` or `Judge`: they run only on record submissions
-  and would block every other pull request. The `Verdict` workflow merges a pull request only if
-  the judge accepted it and its sole change is one new record file, pinned to the judged commit;
-  it closes rejected ones.
+* Protect `main` against force-pushes and deletion only. Do not require pull requests or status
+  checks: the Leaderboard workflow pushes RECORDS.md to `main` with the workflow token, which
+  cannot bypass those rules. The `Verdict` workflow merges a pull request only if the judge
+  accepted it and its sole change is one new record file, pinned to the judged commit; it closes
+  rejected ones. Allow squash merges.
 * Create the label `needs-manual-judge`. When a proof is too big for CI, run `scripts/judge.py`
   on the pull request's head inside a throwaway VM or container. Post the verdict JSON in the pull
   request, then merge or close by hand.
