@@ -18,6 +18,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Free disk space
+        # The runner has ~14 GB free; Mathlib's build and the judged project need more.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/share/swift
+          df -h /
       - uses: leanprover/lean-action@v1
         with:
           auto-config: "false"
@@ -44,7 +50,7 @@ jobs:
           set +e
           # Leave 20 minutes of the job for setup and the upload below.
           python3 scripts/judge.py "${{ steps.find.outputs.record }}" \
-            --timeout $((310 * 60)) --verdict verdict.json
+            --timeout $((310 * 60)) --verdict verdict.json --move-packages
           echo "exit=$?" >> "$GITHUB_OUTPUT"
       - name: No single record
         if: steps.find.outputs.count != '1'

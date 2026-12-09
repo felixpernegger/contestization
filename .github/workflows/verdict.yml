@@ -20,7 +20,9 @@ jobs:
       - name: Download the verdict
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download "${{ github.event.workflow_run.id }}" --repo "${{ github.repository }}" --name verdict --dir verdict
+        run: |
+          gh run download "${{ github.event.workflow_run.id }}" --repo "${{ github.repository }}" \
+            --name verdict --dir verdict || echo "The Judge run left no verdict."
       - name: Act on it
         env:
           GH_TOKEN: ${{ github.token }}
@@ -28,6 +30,16 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
+          if [ ! -f verdict/verdict.json ]; then
+            # The Judge run died before uploading (out of disk, cancelled): find the open pull
+            # request at the judged commit and hand it to a maintainer.
+            for pr in $(gh pr list --repo "$REPOSITORY" --state open --limit 200 \
+                          --json number,headRefOid --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number"); do
+              gh pr edit "$pr" --repo "$REPOSITORY" --add-label needs-manual-judge
+              gh pr comment "$pr" --repo "$REPOSITORY" --body "The automatic judge did not finish (see the Judge run). A maintainer will run \`scripts/judge.py\` by hand."
+            done
+            exit 0
+          fi
           pr=$(tr -cd '0-9' < verdict/pr-number.txt)
           test -n "$pr"
           # The artifact comes from untrusted code: only trust the PR number if it matches.

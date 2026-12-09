@@ -156,15 +156,19 @@ def write_project(work: Path, contest: Path, rec: dict, sub_name: str, sub_src: 
     return proj
 
 
-def seed_packages(contest: Path, proj: Path) -> None:
+def seed_packages(contest: Path, proj: Path, move: bool = False) -> None:
     """Copy the contest's resolved dependencies (Mathlib, already built) into the judge project,
-    so that nothing is cloned or rebuilt. A copy, not links: the judged build may write there."""
+    so that nothing is cloned or rebuilt. A copy, not links: the judged build may write there.
+    With `move`, move them instead, leaving the contest checkout without them (saves ~7 GB)."""
     src = contest / ".lake" / "packages"
     if not src.is_dir():
         return
     dst = proj / ".lake" / "packages"
     dst.parent.mkdir(parents=True)
-    run(["cp", "-a", "--reflink=auto", str(src), str(dst)], proj)
+    if move:
+        shutil.move(src, dst)
+    else:
+        run(["cp", "-a", "--reflink=auto", str(src), str(dst)], proj)
 
 
 def judge(args: argparse.Namespace) -> dict:
@@ -183,7 +187,7 @@ def judge(args: argparse.Namespace) -> dict:
     sub_name, sub_src = fetch_submission(work, rec, contest)
     toolchain = (contest / "lean-toolchain").read_text().strip()
     proj = write_project(work, contest, rec, sub_name, sub_src, toolchain)
-    seed_packages(contest, proj)
+    seed_packages(contest, proj, move=args.move_packages)
     env = {**os.environ, "MATHLIB_NO_CACHE_ON_UPDATE": "1"}
     run(["lake", "update"], proj, env=env)
     proc = run(["lake", "comparator", "--config", "comparator.json"] +
@@ -204,6 +208,9 @@ def main() -> int:
     p.add_argument("--timeout", type=int, default=None, help="seconds for lake comparator")
     p.add_argument("--paranoid", action="store_true", help="also run the external kernels")
     p.add_argument("--verdict", help="also write the verdict JSON here")
+    p.add_argument("--move-packages", action="store_true",
+                   help="move the contest's built packages into the judge project instead of "
+                        "copying them (for throwaway checkouts, as in CI)")
     p.add_argument("--allow-local-repos", action="store_true", help=argparse.SUPPRESS)
     args = p.parse_args()
     try:
