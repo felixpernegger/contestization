@@ -53,7 +53,7 @@ jobs:
           if [ "$verdict" = accepted ] && ! { [ "$(printf '%s\n' "$files" | wc -l)" = 1 ] &&
               printf '%s\n' "$files" | grep -qE '^records/[0-9]+[a-z]-(lower|upper)/R[0-9]{3}\.toml	added$'; }; then
             verdict=untrusted
-            reason="the pull request changes more than one new record file"
+            reason="an accepted verdict only counts for a pull request that adds one record file and changes nothing else"
           fi
           case "$verdict" in
             accepted)

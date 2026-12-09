@@ -196,7 +196,10 @@ def judge(args: argparse.Namespace) -> dict:
     if proc.returncode == 0:
         return {"verdict": "accepted", "ladder": rec["key"], "bound": str(rec["bound"])}
     if proc.returncode == 1:
-        raise Rejected("lake comparator rejected the proof (see the log above)")
+        errors = [line.strip() for line in proc.stdout.splitlines()
+                  if line.lstrip().startswith("error:")]
+        raise Rejected("lake comparator rejected the proof: " +
+                       ("; ".join(errors[-3:])[:400] if errors else "see the log above"))
     raise JudgeError(f"lake comparator could not start (exit code {proc.returncode})")
 
 
