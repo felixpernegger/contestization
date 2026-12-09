@@ -24,5 +24,6 @@ jobs:
           use-mathlib-cache: "true"
       - name: Every ladder's challenge compiles
         run: test/challenges.sh
-      - name: RECORDS.md is up to date
-        run: python3 scripts/leaderboard.py --check
+      - name: The leaderboard renders
+        # RECORDS.md itself is regenerated on main by the Leaderboard workflow after each merge.
+        run: python3 scripts/leaderboard.py

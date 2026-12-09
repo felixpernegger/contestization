@@ -1,19 +1,32 @@
 name: Leaderboard
 
+# Merges made by Verdict use the workflow token, which starts no push workflows: hence the
+# workflow_run trigger (a no-op when Verdict merged nothing) and a daily run as a safety net
+# for records that auto-merged later.
 on:
   push:
     branches: [main]
-    paths: ["records/**"]
+    paths: ["records/**", "ladders.toml", "scripts/leaderboard.py"]
+  workflow_run:
+    workflows: [Verdict]
+    types: [completed]
+  schedule:
+    - cron: "17 4 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: leaderboard
 
 jobs:
   update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - run: python3 scripts/leaderboard.py
       - name: Commit RECORDS.md
         run: |
